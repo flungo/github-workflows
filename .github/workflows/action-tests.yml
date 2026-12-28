@@ -260,6 +260,46 @@ jobs:
           globs: .github/actions/check-semantic-line-breaks/fixtures/**/*.md
           ignore: .github/actions/check-semantic-line-breaks/fixtures/violations
 
+  workflow-keepalive:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The smoke step below lists this repo's workflows; it enables nothing.
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Colocated tests (test.sh)
+        run: |
+          set -eu
+          resume_token="action-tests-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "::stop-commands::$resume_token"
+          if .github/actions/workflow-keepalive/test.sh; then
+            echo "::$resume_token::"
+          else
+            echo "::$resume_token::"
+            echo "::error::workflow-keepalive test.sh failed"
+            exit 1
+          fi
+
+      # Every other path calls the enable endpoint on this repository, so the
+      # smoke step takes the dry run: it lists, decides and writes nothing.
+      - name: Wiring smoke test
+        id: smoke
+        uses: ./.github/actions/workflow-keepalive
+        with:
+          dry-run: 'true'
+
+      - name: Assert the wired outputs
+        env:
+          CANDIDATES: ${{ steps.smoke.outputs.candidates }}
+          REFRESHED: ${{ steps.smoke.outputs.refreshed }}
+        run: |
+          set -eu
+          [ "$CANDIDATES" -gt 0 ] || { echo "::error::expected this repo's own workflows in scope, got '$CANDIDATES'"; exit 1; }
+          printf '%s\n' "$REFRESHED" | grep -qx '.github/workflows/action-tests.yml' || {
+            echo "::error::expected action-tests.yml among the refreshed workflows"; exit 1; }
+
   coverage:
     runs-on: ubuntu-latest
     steps:

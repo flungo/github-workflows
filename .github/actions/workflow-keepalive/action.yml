@@ -1,0 +1,49 @@
+# Switches back on every workflow GitHub disabled for inactivity, and refreshes
+# the active ones so the 60-day count restarts. Never touches a workflow
+# someone disabled by hand. See keepalive.js for the rules and ADR-020 for why
+# the fleet needs it.
+#
+# Used by flungo-workflows.yml's `keepalive` job; ADR-009 covers how a reusable
+# workflow reaches it — a checkout of this repository at the workflow file's
+# own commit.
+name: Workflow keepalive
+description: >-
+  Re-enable workflows GitHub disabled for inactivity, and refresh active ones,
+  so a quiet public repository's scheduled workflows keep running.
+inputs:
+  dry-run:
+    description: >-
+      `true` lists what would be enabled without calling the enable endpoint,
+      so it needs only `actions: read`.
+    default: 'false'
+  github-token:
+    description: >-
+      Token used for the workflow API calls; the caller must grant it
+      `actions: write` (or `actions: read` with `dry-run`).
+    default: ${{ github.token }}
+outputs:
+  revived:
+    description: Newline-separated paths of the workflows switched back on.
+    value: ${{ steps.keepalive.outputs.revived }}
+  refreshed:
+    description: Newline-separated paths of the active workflows refreshed.
+    value: ${{ steps.keepalive.outputs.refreshed }}
+  candidates:
+    description: How many workflows were in scope (active or disabled for inactivity).
+    value: ${{ steps.keepalive.outputs.candidates }}
+runs:
+  using: composite
+  steps:
+    - id: keepalive
+      uses: actions/github-script@v9
+      env:
+        # `github.action_path` rather than $GITHUB_ACTION_PATH: inside the
+        # nested github-script step that variable names *its* directory, not
+        # this action's.
+        ACTION_PATH: ${{ github.action_path }}
+        DRY_RUN: ${{ inputs.dry-run }}
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const keepalive = require(`${process.env.ACTION_PATH}/keepalive.js`);
+          await keepalive({ github, core, context });

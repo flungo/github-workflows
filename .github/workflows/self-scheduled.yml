@@ -1,0 +1,35 @@
+# Self-CI for this repository's scheduled work, kept apart from ci.yml so that
+# GitHub's inactivity rule — which disables a scheduled workflow file in a
+# quiet public repository, every trigger with it — can never take the pull
+# request checks down too (ADR-019). Named with the `self-` prefix the v3 plan
+# gives every internal workflow.
+#
+#   markdown-links    — the external URL sweep, reported through an issue.
+#   flungo-workflows  — the version check (a no-op here, since this repository
+#                       pins no major of itself) and the keepalive, which
+#                       refreshes every workflow so the 60-day count restarts.
+name: Scheduled
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # daily 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  markdown-links:
+    uses: ./.github/workflows/markdown-links.yml
+    permissions:
+      contents: read
+      issues: write
+    secrets:
+      LYCHEE_GITHUB_TOKEN: ${{ secrets.LYCHEE_GITHUB_TOKEN }}
+
+  flungo-workflows:
+    uses: ./.github/workflows/flungo-workflows.yml
+    permissions:
+      contents: read
+      issues: write
+      actions: write

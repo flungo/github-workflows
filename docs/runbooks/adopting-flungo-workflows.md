@@ -4,11 +4,14 @@
 
 `flungo-workflows.yml` collects the jobs that keep your repository's **relationship with `flungo/github-workflows`** healthy, as opposed to anything about your own code.
 It is named for this repository because that is the family it describes; see [ADR-012](../decisions/012-flungo-workflows-meta-workflow.md).
-Today it holds one job, and it is the reason to adopt it.
+It holds two jobs: `version-check`, which tells you when you are on a frozen major, and `keepalive`, which stops GitHub's inactivity rule from leaving your workflows switched off.
 
-## The caller
+## The callers
 
-Add one scheduled caller:
+Add two callers.
+They have to be separate files: GitHub disables a workflow file with a `schedule` trigger once a public repository has gone 60 days without activity, so the caller that switches workflows back on must have no schedule of its own ([ADR-020](../decisions/020-switch-inactivity-disabled-workflows-back-on.md)).
+
+`.github/workflows/flungo-workflows.yml` — weekly, for the version check and to refresh every workflow before GitHub's deadline:
 
 ```yaml
 name: flungo/github-workflows
@@ -21,14 +24,34 @@ jobs:
     permissions:
       contents: read
       issues: write
+      actions: write
     uses: flungo/github-workflows/.github/workflows/flungo-workflows.yml@v2
 ```
 
-**Name the calling job `flungo-workflows`** — the reusable workflow's filename without `.yml`, per [ADR-010](../decisions/010-caller-job-ids-match-the-workflow-filename.md).
-That is what makes the reported context `flungo-workflows / version-check`.
+`.github/workflows/flungo-workflows-keepalive.yml` — on every pull request and push, to switch back on whatever GitHub disabled:
 
-**The `permissions:` block is required** — the version check upserts an issue in your repo, so the caller must grant `issues: write` (a reusable workflow's `permissions:` only cap the token).
-It reads this public repo's majors with the same repo-scoped token, so no credential is needed.
+```yaml
+name: flungo/github-workflows (keepalive)
+on:
+  pull_request:
+  push: { branches: [main] }
+jobs:
+  flungo-workflows:
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    uses: flungo/github-workflows/.github/workflows/flungo-workflows.yml@v2
+```
+
+**Name both calling jobs `flungo-workflows`** — the reusable workflow's filename without `.yml`, per [ADR-010](../decisions/010-caller-job-ids-match-the-workflow-filename.md).
+That is what makes the reported contexts `flungo-workflows / version-check` and `flungo-workflows / keepalive`.
+
+**The `permissions:` blocks are required** — a reusable workflow's `permissions:` only cap the token.
+The version check upserts an issue in your repo, so it requests `issues: write`, and GitHub checks that request whether or not the job runs: both callers grant it, or the run fails at startup.
+The keepalive enables workflows, so both callers grant `actions: write` too.
+The version check reads this public repo's majors with the same repo-scoped token, so no credential is needed.
+A caller without `actions: write` still gets its version check, and the keepalive warns that the grant is missing.
 
 ## The jobs
 
@@ -49,8 +72,25 @@ Migrating during that window is your call — your own major is frozen from the 
 
 Rationale: [ADR-004](../decisions/004-version-check-opt-in.md); how it fits releases: [`releasing.md` § Tracking consumer migration](releasing.md#tracking-consumer-migration).
 
+### `keepalive`
+
+Context: `flungo-workflows / keepalive`.
+
+In a public repository, GitHub disables any workflow file with a `schedule` trigger once the repository has gone 60 days without activity, and every other trigger in that file stops with it.
+This job calls the enable endpoint for every workflow file in `.github/workflows/` whose state is `disabled_inactivity`, and for every active one.
+It never touches a workflow someone disabled by hand.
+
+- From the scheduled caller it **prevents**: enabling a workflow ahead of the deadline is reported to restart GitHub's count, though GitHub does not document that.
+- From the keepalive caller it **cures**: the first pull request or push after a quiet spell switches the scheduled workflows back on, and that caller has no schedule, so it is never disabled itself.
+
+It fails only when a workflow GitHub disabled is still off after the run, most often because the token lacks `actions: write` — always the case on a pull request from a fork or from Dependabot, whose tokens are read-only.
+Keep pull request checks out of scheduled files as well, as the [Markdown runbook](adopting-markdown-workflows.md#markdown-linksyml) does for `markdown-links`: the keepalive switches a file back on during a pull request, too late for that pull request's own checks.
+
+Rationale: [ADR-020](../decisions/020-switch-inactivity-disabled-workflows-back-on.md).
+
 ## Required checks
 
 Neither job here is a sensible required status check.
+`keepalive` can only warn on a pull request from a fork or Dependabot, and fails there when a workflow is off, which is not that pull request's doing.
 `version-check` runs on a schedule, not on a pull request, so requiring it would name a context that never reports on the branch being merged.
 It surfaces its finding through an issue precisely so that it does not have to block anything.

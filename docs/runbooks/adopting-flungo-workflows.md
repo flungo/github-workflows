@@ -43,7 +43,7 @@ The issue links every [upgrade guide](../reference/upgrading.md) section between
 Each link opens that section **on its own major's branch**, so the runbooks and decisions it refers you onward to are the ones that were true for the major you are moving to, rather than whatever `main` says today.
 
 **The issue arrives when a major is promoted, not when it is cut**, and the gap between the two can be weeks.
-A newly cut major is published but still settling: its contract can change in place while it is adopted, so nobody is pointed at it until it is promoted ([ADR-014](../decisions/014-promote-a-major-to-stable-by-hand.md)).
+A newly cut major is published but still settling: its contract can change in place while it is adopted, so nobody is pointed at it until it is promoted ([ADR-021](../decisions/021-a-cut-major-settles-until-promoted-by-hand.md)).
 If you can see a newer `vN` branch and no issue has appeared, that is the job working, and the issue you eventually get will say so.
 Migrating during that window is your call — your own major is frozen from the cut either way — but you are then adopting a contract that may still be corrected in place.
 

@@ -47,7 +47,7 @@ The docs that advertise the current version are not bumped here either — that 
 
 ## The settling period
 
-A cut major is published but not yet stable, and the two are separate events ([ADR-014](../decisions/014-promote-a-major-to-stable-by-hand.md)).
+A cut major is published but not yet stable, and the two are separate events ([ADR-021](../decisions/021-a-cut-major-settles-until-promoted-by-hand.md)).
 Between them:
 
 - **No consumer is prompted onto it.**
@@ -62,7 +62,7 @@ Between them:
 
 ### The settling callout
 
-The upgrade-guide links in a consumer's version-check issue are pinned to the major being migrated to, so an upgrading consumer never reads this branch ([ADR-014](../decisions/014-promote-a-major-to-stable-by-hand.md)).
+The upgrade-guide links in a consumer's version-check issue are pinned to the major being migrated to, so an upgrading consumer never reads this branch ([ADR-022](../decisions/022-pin-migration-docs-to-a-major-branch.md)).
 A **new** adopter has no such issue to arrive through: they land on `main`, where the docs describe the major that is settling.
 The README's adoption-runbook links are pinned to the stable major for that reason, and while a major is settling the README says outright that one is in progress:
 
@@ -234,7 +234,7 @@ Exposure of the key is bounded by the App's single permission and single-repo in
 - **Never create a `v[0-9]*` branch by hand** — you can't: creation of any matching ref is restricted to the release App, so the attempt is rejected, admins included (the admin bypass is pull-request-scoped and covers neither creation nor deletion).
   The pattern is fnmatch rather than a regex, so it catches `v9`, `v1x` and `v2-test` too.
   The cost it guards against is worst for an *exact* name: a hand-made `v3` would appear to every opted-in consumer as a published major nobody cut.
-  Since [ADR-014](../decisions/014-promote-a-major-to-stable-by-hand.md) that no longer raises migration issues — [`flungo-workflows.yml`](../../.github/workflows/flungo-workflows.yml) prompts against `STABLE_MAJOR`, which such a branch does not touch — but it still reports the phantom major as settling in every consumer's issue, and the ruleset remains the thing that stops it.
+  Since [ADR-021](../decisions/021-a-cut-major-settles-until-promoted-by-hand.md) that no longer raises migration issues — [`flungo-workflows.yml`](../../.github/workflows/flungo-workflows.yml) prompts against `STABLE_MAJOR`, which such a branch does not touch — but it still reports the phantom major as settling in every consumer's issue, and the ruleset remains the thing that stops it.
   The rejection message explains none of this, so give scratch branches a name outside the pattern and let `release.yml` cut the real ones.
   Bootstrapping or restoring a `v*` branch by hand means temporarily relaxing the ruleset in `terraform-github`.
 - **Never force-push a `v*` branch** — consumers pin these branches, and a rewrite changes history under them.

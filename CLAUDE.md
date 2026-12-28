@@ -32,7 +32,7 @@ Three families:
   Consumers pin `@v2` — a moving **branch**, not a tag ([ADR-003](docs/decisions/003-version-via-moving-v1-branch.md)).
   `release.yml` fast-forwards `v2` to `main` automatically on every merge, so fixes reach consumers with no bump step.
   A **breaking** input/secret change must bump `MAJOR_BRANCH` in `release.yml` (`v2` → `v3`) in the same PR — that reviewed one-line edit is the whole major-version decision, and it freezes the old major.
-  It does **not** ask anyone to migrate: the cut leaves `STABLE_MAJOR` behind, and the new major *settles* — taking further breaking changes in place, with no consumer prompted onto it — until a second, manual bump of `STABLE_MAJOR` promotes it ([ADR-014](docs/decisions/014-promote-a-major-to-stable-by-hand.md)).
+  It does **not** ask anyone to migrate: the cut leaves `STABLE_MAJOR` behind, and the new major *settles* — taking further breaking changes in place, with no consumer prompted onto it — until a second, manual bump of `STABLE_MAJOR` promotes it ([ADR-021](docs/decisions/021-a-cut-major-settles-until-promoted-by-hand.md)).
   So cut early and settle the contract by adopting it across the fleet; `ci.yml`'s `release-state` job warns on every PR while the two values differ, and the adoption docs are bumped by the promotion, not the cut.
   Never create a `vN` tag (`@vN` would then be ambiguous), and never push a `v*` branch directly — it moves only via `release.yml` or a PR that targets it.
   The whole `v[0-9]*` namespace is **create-restricted** to the release App, so never name a working branch `v3`, `v2x` or similar: the push is rejected, and the message won't say why.
@@ -73,12 +73,12 @@ The three major-shaping items from the #23 review are now scoped in **[`docs/pla
 - **Deprecate `tf-var-name` + `provider_token`** — deprecate-first: a current-major `::warning::` lands pre-cut, removal rides v3 (plan § scope item 1).
 - **Consistent input naming** — kebab-case inputs, `UPPER_SNAKE_CASE` secrets; the renames ride v3 (plan § scope item 2).
 - **Separate the products from the self-CI more visibly** — the `self-` prefix (`self-ci.yml`, `self-action-tests.yml`, `self-release.yml`) plus the unprefixed-means-`workflow_call`-only guard is non-breaking and lands *ahead of* the cut (plan § pre-cut work).
-  `release.yml` is the exception to "non-breaking, any time": every consumer's `version-check` reads `STABLE_MAJOR` out of it by path from `main` ([ADR-014](docs/decisions/014-promote-a-major-to-stable-by-hand.md)), and a consumer frozen on an older major runs that major's copy of the reader — so make the reader tolerate both paths, ship that, and only then rename.
+  `release.yml` is the exception to "non-breaking, any time": every consumer's `version-check` reads `STABLE_MAJOR` out of it by path from `main` ([ADR-021](docs/decisions/021-a-cut-major-settles-until-promoted-by-hand.md)), and a consumer frozen on an older major runs that major's copy of the reader — so make the reader tolerate both paths, ship that, and only then rename.
   Renaming the products themselves (GitHub's `reusable-*` docs style) was reconsidered and re-rejected (plan § considered and rejected) — ADR-012's one-file `flungo-workflows.yml` rename is the recorded, forced exception.
 
 ## Active work
 
-- [`docs/plans/v3-cut.md`](docs/plans/v3-cut.md) — the v3 major: pre-cut work on `v2`, the staged cut → settle → adopt → promote procedure ([ADR-014](docs/decisions/014-promote-a-major-to-stable-by-hand.md)), and the per-consumer migrations.
+- [`docs/plans/v3-cut.md`](docs/plans/v3-cut.md) — the v3 major: pre-cut work on `v2`, the staged cut → settle → adopt → promote procedure ([ADR-021](docs/decisions/021-a-cut-major-settles-until-promoted-by-hand.md)), and the per-consumer migrations.
 - [`docs/plans/mdformat-sembr-upstream-fixes.md`](docs/plans/mdformat-sembr-upstream-fixes.md) — track the mdformat-sembr patches and proposals open upstream, and the conditions under which [ADR-017](docs/decisions/017-keep-home-grown-sembr-tooling-over-mdformat-sembr.md) reopens the `reflow.py` question.
 
 ## Working in this repo with Claude Code

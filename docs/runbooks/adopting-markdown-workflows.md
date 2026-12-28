@@ -27,13 +27,32 @@ jobs:
 ## `markdown-links.yml`
 
 The internal (blocking) job runs on `pull_request`/`push`; the external (issue-reporting) job runs on `schedule`/`workflow_dispatch`.
-The caller owns all four triggers and supplies `LYCHEE_GITHUB_TOKEN` for the external job, and keeps its own `.lycheeignore`.
+The caller owns the triggers and supplies `LYCHEE_GITHUB_TOKEN` for the external job, and keeps its own `.lycheeignore`.
+
+**Call it from two files, never one.**
+In a public repository GitHub disables a workflow file with a `schedule` trigger after 60 days without activity, and every other trigger in the file goes with it, so a combined caller loses the required `markdown-links / internal` check along with the sweep ([ADR-019](../decisions/019-keep-pull-request-checks-out-of-scheduled-files.md)).
+Both files name the job `markdown-links`, so the contexts are the same as from one file.
+
+`.github/workflows/markdown-links.yml` — the pull request check, with no schedule:
 
 ```yaml
 name: Markdown links
 on:
   pull_request:
   push: { branches: [main] }
+jobs:
+  markdown-links:
+    permissions:
+      contents: read
+      issues: write
+    uses: flungo/github-workflows/.github/workflows/markdown-links.yml@v2
+```
+
+`.github/workflows/markdown-links-external.yml` — the sweep:
+
+```yaml
+name: Markdown links (external)
+on:
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
@@ -47,8 +66,8 @@ jobs:
       LYCHEE_GITHUB_TOKEN: ${{ secrets.LYCHEE_GITHUB_TOKEN }}
 ```
 
-**The `permissions:` block on the calling job is required.**
-The external sweep upserts a `markdown-links` issue, so the reusable workflow requests `issues: write`; a reusable workflow's own `permissions:` only *caps* the token, so the caller must grant it, or the run fails at startup (`startup_failure`) when the repo's default `GITHUB_TOKEN` is read-only.
+**The `permissions:` block on both calling jobs is required.**
+The external sweep upserts a `markdown-links` issue, so the reusable workflow requests `issues: write`; a reusable workflow's own `permissions:` only *caps* the token, so each caller must grant it — the pull request one too, since the request is made whether or not the job runs — or the run fails at startup (`startup_failure`) when the repo's default `GITHUB_TOKEN` is read-only.
 (`markdown-lint.yml` needs no extra permissions — the default read access is enough.)
 
 ## `markdown-sembr.yml`
@@ -153,7 +172,7 @@ Add the checks in this order:
 
 1. **Internal links + anchors** (`markdown-links.yml` internal job) — offline and blocking, so it must be green to merge.
 2. **markdownlint** (`markdown-lint.yml` + `.markdownlint-cli2.jsonc`) — style and structure only; it does not check cross-file links.
-3. **External URLs** (`markdown-links.yml` external job + `.lycheeignore`) — dispatch it **in GitHub via `workflow_dispatch`**, not from a sandbox with limited egress, and only once `LYCHEE_GITHUB_TOKEN` exists (see the pitfalls below).
+3. **External URLs** (`markdown-links.yml` external job, called from `markdown-links-external.yml`, + `.lycheeignore`) — dispatch it **in GitHub via `workflow_dispatch`**, not from a sandbox with limited egress, once the caller is on the default branch and `LYCHEE_GITHUB_TOKEN` exists (see the pitfalls below).
    Confirm the run reaches the external job and reports on this repo's own URLs, then add genuine 403/404-when-unauthenticated offenders to `.lycheeignore` and re-dispatch until green.
    One clean run is all this step needs.
 4. **Semantic line breaks** (`markdown-sembr.yml`), only if the repo is taking the convention — the caller first, then the reflow as its fix commit, the same way round as the others.
@@ -231,7 +250,7 @@ Layered on top, the [`markdown-standards` plugin](https://github.com/flungo/clau
 Install the plugin, start a Claude Code session on the target repo, and invoke **`/adopt-markdown-ci`**.
 It carries out the adoption end to end:
 
-- the caller workflows pinned to the current major, with the `permissions:` block `markdown-links.yml` needs, plus the recommended version check;
+- the caller workflows pinned to the current major — `markdown-links.yml` split into its pull request and scheduled callers, each with the `permissions:` block it needs — plus the recommended version check;
 - a repo-specific `.markdownlint-cli2.jsonc` and a seeded `.lycheeignore`, regenerated for that repo rather than copied from another;
 - `LYCHEE_GITHUB_TOKEN` provisioned **before** `.lycheeignore` is curated, so token artifacts never reach it;
 - each check introduced and confirmed red before its findings are fixed, in the order above, with the external sweep verified by `workflow_dispatch`;
@@ -297,11 +316,12 @@ Reading these first means going straight to implementing the plan instead of re-
 - `api.github.com` returns 403 through the proxy; use the GitHub MCP tools for PRs, issues, runs, and dispatch.
 - The harness blocks `sleep`; wait on a backgrounded command or a Monitor loop.
 
-**Verify the external sweep pre-merge via `workflow_dispatch` — but provision the token first.**
+**Verify the external sweep by `workflow_dispatch` right after merge — but provision the token first.**
 
-- `workflow_dispatch` can be triggered against the **feature branch** before the workflow is on the default branch — GitHub accepts a dispatch with an explicit `ref` (GitHub MCP `actions_run_trigger`, `method: run_workflow`, `workflow_id: markdown-links.yml`, `ref: <branch>`).
-  This exercises the external job and the auto-issue **create** path straight from the PR.
-  (A `workflow_dispatch`-only workflow that has never run is not indexed and 404s on dispatch; the markdown-links caller's `pull_request` trigger indexes it, so this works.)
+- The sweep's caller, `markdown-links-external.yml`, has only `schedule` and `workflow_dispatch`, and GitHub indexes such a workflow only once it is on the default branch: before that, a dispatch 404s.
+  Dispatch it (GitHub MCP `actions_run_trigger`, `method: run_workflow`, `workflow_id: markdown-links-external.yml`, `ref: main`) as soon as the adopting pull request lands, rather than waiting for the first scheduled run.
+  This exercises the external job and the auto-issue **create** path.
+  Giving that file a `pull_request` trigger to get a pre-merge dispatch would run the internal job twice, from two files, on every pull request.
 - **Pitfall — a tokenless dispatch floods the issue with false 404s.** Dispatch before `LYCHEE_GITHUB_TOKEN` exists and the action falls back to the repo-scoped `github.token`, which **cannot read other private repos** — so every cross-repo link into a private repo returns `404` and lands in the auto-issue.
   Those are token artifacts, **not** dead links: do **not** copy them into `.lycheeignore`.
   Provision the token, re-dispatch, and only then curate `.lycheeignore` from what genuinely remains (typically a few real bot-blocked 403s).

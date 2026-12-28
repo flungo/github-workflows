@@ -44,6 +44,9 @@ Three families:
   A check context is `<caller job id> / <reusable job name>`, and both halves are fixed by convention so an adopter can derive them without running anything: a **caller's** job id is the reusable workflow's filename without `.yml` ([ADR-010](docs/decisions/010-caller-job-ids-match-the-workflow-filename.md)), and a **reusable** job never sets `name:`, so its job id is the check name ([ADR-011](docs/decisions/011-reusable-job-ids-are-the-check-name.md)).
   Job ids are short, kebab-case, and name the role within the workflow — the filename already carries the family, so don't repeat it (`markdown-links.yml`'s jobs are `internal` and `external`).
   Adding a `name:` to a reusable job silently renames a check and breaks any branch protection requiring it.
+- **A file that reports a pull request check has no `schedule`.**
+  GitHub disables a scheduled workflow file in a quiet public repository, every trigger with it, so a combined caller loses its required check ([ADR-019](docs/decisions/019-keep-pull-request-checks-out-of-scheduled-files.md)).
+  That holds for the callers the runbooks give and for this repo's own self-CI.
 - **Validate before it reaches `main`.**
   `ci.yml` runs actionlint and the repo's own Markdown checks on every PR; `action-tests.yml` gives every composite action its own isolated test job (colocated `test.sh` + a wiring smoke step, with a `coverage` guard so a new action can't land untested).
   The merge that passes them is what advances `v2`; a workflow change is not done until CI is green.

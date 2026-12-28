@@ -62,4 +62,4 @@ A runbook hands you a caller to copy, and GitHub resolves its onward links again
 Consumers pin `@v2` — a moving **branch**, not a tag ([ADR-003](docs/decisions/003-version-via-moving-v1-branch.md)).
 Every merge to `main` runs [`release.yml`](.github/workflows/release.yml), which fast-forwards `v2` to `main`, so consumers following `@v2` pick fixes up automatically.
 A breaking change cuts a new major branch (`v3`) by bumping `MAJOR_BRANCH` in that workflow — see [`docs/runbooks/releasing.md`](docs/runbooks/releasing.md).
-This repo's own workflows and docs are validated on every PR by [`ci.yml`](.github/workflows/ci.yml) (actionlint plus the repo's own Markdown workflows).
+This repo's own workflows and docs are validated on every PR by [`ci.yml`](.github/workflows/ci.yml) (actionlint plus the repo's own Markdown workflows), and its scheduled work runs from [`self-scheduled.yml`](.github/workflows/self-scheduled.yml).

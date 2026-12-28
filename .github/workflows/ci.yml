@@ -3,15 +3,16 @@
 # report the release state (whether a cut major is still settling). The
 # composite actions are tested separately, one isolated job per action, in
 # action-tests.yml.
+#
+# No `schedule` here, and none may be added: GitHub disables a scheduled
+# workflow file in a quiet public repository, taking every check below with
+# it, so the scheduled work lives in self-scheduled.yml (ADR-019).
 name: CI
 
 on:
   pull_request:
   push:
     branches: [main]
-  schedule:
-    - cron: '0 6 * * *'   # daily 06:00 UTC — external URL sweep (markdown-links)
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -137,11 +138,14 @@ jobs:
       inherit-markdownlint-ignores: false
 
   markdown-links:
-    # Internal (offline, blocking) on PR/push; external (issue-reporting) on the
-    # daily schedule / dispatch — the reusable workflow self-selects by event.
+    # Internal (offline, blocking) only: this file runs on PR/push, and the
+    # external sweep is self-scheduled.yml's. The reusable workflow
+    # self-selects by event; the grant below is still needed because the
+    # external job requests it even when skipped.
     uses: ./.github/workflows/markdown-links.yml
     permissions:
       contents: read
       issues: write
     secrets:
       LYCHEE_GITHUB_TOKEN: ${{ secrets.LYCHEE_GITHUB_TOKEN }}
+

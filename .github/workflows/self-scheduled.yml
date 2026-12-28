@@ -1,0 +1,26 @@
+# Self-CI for this repository's scheduled work, kept apart from ci.yml so that
+# GitHub's inactivity rule — which disables a scheduled workflow file in a
+# quiet public repository, every trigger with it — can never take the pull
+# request checks down too (ADR-019). Named with the `self-` prefix the v3 plan
+# gives every internal workflow.
+#
+#   markdown-links    — the external URL sweep, reported through an issue.
+name: Scheduled
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # daily 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  markdown-links:
+    uses: ./.github/workflows/markdown-links.yml
+    permissions:
+      contents: read
+      issues: write
+    secrets:
+      LYCHEE_GITHUB_TOKEN: ${{ secrets.LYCHEE_GITHUB_TOKEN }}
+

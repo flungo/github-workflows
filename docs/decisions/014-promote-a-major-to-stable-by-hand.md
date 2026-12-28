@@ -1,7 +1,9 @@
 # ADR-014: A major is published by the cut and promoted to stable by hand
 
 - **Date:** 2026-09-16
-- **Status:** Accepted
+- **Status:** Superseded by ADR-021, ADR-022
+
+> Superseded by [ADR-021](021-a-cut-major-settles-until-promoted-by-hand.md) (settling and promotion) and [ADR-022](022-pin-migration-docs-to-a-major-branch.md) (where migration docs are read), which restate these decisions on current facts.
 
 ## Context
 

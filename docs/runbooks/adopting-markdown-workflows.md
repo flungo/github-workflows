@@ -66,6 +66,8 @@ jobs:
       LYCHEE_GITHUB_TOKEN: ${{ secrets.LYCHEE_GITHUB_TOKEN }}
 ```
 
+The [`flungo-workflows`](adopting-flungo-workflows.md) keepalive switches the sweep back on if GitHub disables it anyway.
+
 **The `permissions:` block on both calling jobs is required.**
 The external sweep upserts a `markdown-links` issue, so the reusable workflow requests `issues: write`; a reusable workflow's own `permissions:` only *caps* the token, so each caller must grant it — the pull request one too, since the request is made whether or not the job runs — or the run fails at startup (`startup_failure`) when the repo's default `GITHUB_TOKEN` is read-only.
 (`markdown-lint.yml` needs no extra permissions — the default read access is enough.)
@@ -250,7 +252,7 @@ Layered on top, the [`markdown-standards` plugin](https://github.com/flungo/clau
 Install the plugin, start a Claude Code session on the target repo, and invoke **`/adopt-markdown-ci`**.
 It carries out the adoption end to end:
 
-- the caller workflows pinned to the current major — `markdown-links.yml` split into its pull request and scheduled callers, each with the `permissions:` block it needs — plus the recommended version check;
+- the caller workflows pinned to the current major — `markdown-links.yml` split into its pull request and scheduled callers, each with the `permissions:` block it needs — plus the recommended `flungo-workflows` callers;
 - a repo-specific `.markdownlint-cli2.jsonc` and a seeded `.lycheeignore`, regenerated for that repo rather than copied from another;
 - `LYCHEE_GITHUB_TOKEN` provisioned **before** `.lycheeignore` is curated, so token artifacts never reach it;
 - each check introduced and confirmed red before its findings are fixed, in the order above, with the external sweep verified by `workflow_dispatch`;

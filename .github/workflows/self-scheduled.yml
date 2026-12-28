@@ -5,6 +5,9 @@
 # gives every internal workflow.
 #
 #   markdown-links    — the external URL sweep, reported through an issue.
+#   flungo-workflows  — the version check (a no-op here, since this repository
+#                       pins no major of itself) and the keepalive, which
+#                       refreshes every workflow so the 60-day count restarts.
 name: Scheduled
 
 on:
@@ -24,3 +27,9 @@ jobs:
     secrets:
       LYCHEE_GITHUB_TOKEN: ${{ secrets.LYCHEE_GITHUB_TOKEN }}
 
+  flungo-workflows:
+    uses: ./.github/workflows/flungo-workflows.yml
+    permissions:
+      contents: read
+      issues: write
+      actions: write

@@ -46,7 +46,7 @@ Three families:
   Adding a `name:` to a reusable job silently renames a check and breaks any branch protection requiring it.
 - **A file that reports a pull request check has no `schedule`.**
   GitHub disables a scheduled workflow file in a quiet public repository, every trigger with it, so a combined caller loses its required check ([ADR-019](docs/decisions/019-keep-pull-request-checks-out-of-scheduled-files.md)).
-  That holds for the callers the runbooks give and for this repo's own self-CI.
+  That holds for the callers the runbooks give and for this repo's own self-CI; `flungo-workflows.yml`'s `keepalive` job switches the scheduled files back on ([ADR-020](docs/decisions/020-switch-inactivity-disabled-workflows-back-on.md)).
 - **Validate before it reaches `main`.**
   `ci.yml` runs actionlint and the repo's own Markdown checks on every PR; `action-tests.yml` gives every composite action its own isolated test job (colocated `test.sh` + a wiring smoke step, with a `coverage` guard so a new action can't land untested).
   The merge that passes them is what advances `v2`; a workflow change is not done until CI is green.

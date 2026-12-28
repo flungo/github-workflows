@@ -27,7 +27,7 @@ Three families:
 | [`markdown-lint.yml`](.github/workflows/markdown-lint.yml) | `markdownlint-cli2` style/structure check |
 | [`markdown-links.yml`](.github/workflows/markdown-links.yml) | lychee internal link/anchor check (blocking) + daily external-URL sweep that reports via an issue |
 | [`markdown-sembr.yml`](.github/workflows/markdown-sembr.yml) | Opt-in: flags two sentences sharing a source line — the one hard [semantic line break](https://sembr.org/) rule |
-| [`flungo-workflows.yml`](.github/workflows/flungo-workflows.yml) | Opt-in: the jobs every consumer should run against this repo. Today `version-check` — flags a consumer pinning a now-frozen major by opening/closing a migration issue in its own repo (no credential) |
+| [`flungo-workflows.yml`](.github/workflows/flungo-workflows.yml) | Opt-in: the jobs every consumer should run against this repo. `version-check` flags a consumer pinning a now-frozen major by opening/closing a migration issue in its own repo (no credential); `keepalive` switches back on any workflow GitHub disabled for inactivity |
 
 ## Using them
 
@@ -44,7 +44,7 @@ jobs:
 
 See the adopting runbooks for every workflow's inputs, secrets, and a copy-paste caller: [Terraform](https://github.com/flungo/github-workflows/blob/v2/docs/runbooks/adopting-terraform-workflows.md), [Provider](https://github.com/flungo/github-workflows/blob/v2/docs/runbooks/adopting-terraform-provider-workflows.md), [Markdown](https://github.com/flungo/github-workflows/blob/v2/docs/runbooks/adopting-markdown-workflows.md).
 
-**Every consumer should also adopt [`flungo-workflows`](https://github.com/flungo/github-workflows/blob/v2/docs/runbooks/adopting-flungo-workflows.md)** — a one-line, credential-free opt-in caller whose `version-check` job raises an issue in the consumer's own repo if a future major bump ever leaves it pinning a frozen `@vN`.
+**Every consumer should also adopt [`flungo-workflows`](https://github.com/flungo/github-workflows/blob/v2/docs/runbooks/adopting-flungo-workflows.md)** — two short, credential-free callers whose `version-check` job raises an issue in the consumer's own repo if a future major bump ever leaves it pinning a frozen `@vN`, and whose `keepalive` job stops GitHub's 60-day inactivity rule leaving its scheduled workflows switched off.
 Recommended for every repo that pins these workflows.
 
 Those four links are pinned to **`v2`**, the current stable major, rather than being relative to whatever branch you are reading.

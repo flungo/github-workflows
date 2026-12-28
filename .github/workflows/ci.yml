@@ -149,3 +149,13 @@ jobs:
     secrets:
       LYCHEE_GITHUB_TOKEN: ${{ secrets.LYCHEE_GITHUB_TOKEN }}
 
+  flungo-workflows:
+    # The keepalive cure: any pull request or push switches back on whatever
+    # GitHub disabled for inactivity — here, self-scheduled.yml. The version
+    # check skips itself on these events, but its `issues: write` request is
+    # made whether or not it runs, so the grant is still needed here.
+    uses: ./.github/workflows/flungo-workflows.yml
+    permissions:
+      contents: read
+      issues: write
+      actions: write

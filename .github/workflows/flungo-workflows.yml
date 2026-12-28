@@ -28,6 +28,20 @@
 # own repo-scoped GITHUB_TOKEN (public repo, so plain read works) and writes the
 # issue in the caller's repo. The caller must grant `issues: write` (a reusable
 # workflow's permissions only cap the token — see the adoption guide).
+#
+# keepalive — "is GitHub's inactivity rule switching my workflows off?". In a
+# public repository GitHub disables a workflow file with a `schedule` trigger
+# after 60 days without activity, and every other trigger in that file goes
+# with it. This job switches back on whatever GitHub disabled that way, and
+# refreshes the active workflows so the count restarts; it never touches a
+# workflow disabled by hand. A consumer calls it twice: from the scheduled
+# caller above (prevention), and from a caller with no schedule, run on pull
+# requests and pushes, which GitHub never disables (the cure). See ADR-020.
+#
+# It declares no `permissions:`, so it runs with exactly what the caller job
+# grants: `actions: write` to enable workflows. A caller that has not granted
+# it yet still gets its version check; the keepalive warns, and fails only
+# when a workflow is off and stays off.
 name: flungo/github-workflows
 
 on:
@@ -35,6 +49,11 @@ on:
 
 jobs:
   version-check:
+    # Scheduled work only: the keepalive caller runs on every pull request, and
+    # an issue upsert there would only repeat the weekly answer. Skipping does
+    # not lift the permissions request below — GitHub validates it at startup —
+    # so that caller grants `issues: write` as well.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -164,3 +183,21 @@ jobs:
           close-comment: >-
             No `flungo/github-workflows` ref is on a frozen major (the current
             stable major is v${{ steps.survey.outputs.target }}) — closing.
+
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      # As in version-check: fetch the action at this workflow file's own
+      # commit (ADR-009). No checkout of the caller is needed — the action
+      # reads the workflow list from the API.
+      - name: Fetch workflow actions
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .github-workflows
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
+      - name: Re-enable and refresh workflows
+        uses: ./.github-workflows/.github/actions/workflow-keepalive

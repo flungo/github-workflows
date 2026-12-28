@@ -32,4 +32,4 @@ This repository's scheduled self-CI moves out of `ci.yml` into `self-scheduled.y
 
 - An adopter keeps two caller files for `markdown-links.yml`.
 - GitHub indexes a workflow with only `schedule` and `workflow_dispatch` once it is on the default branch, so the sweep's caller cannot be dispatched before the adopting pull request merges.
-- The scheduled half is still disabled after 60 quiet days.
+- The scheduled half is still disabled after 60 quiet days; [ADR-020](020-switch-inactivity-disabled-workflows-back-on.md) is what switches it back on.

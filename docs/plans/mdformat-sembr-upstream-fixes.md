@@ -3,60 +3,63 @@
 One-time procedure; retire this file once every item below is done or declined.
 The decision it serves is [ADR-017](../decisions/017-keep-home-grown-sembr-tooling-over-mdformat-sembr.md).
 
-## What is being contributed
+## What was contributed
 
-Three bug fixes against [mdformat-sembr](https://codeberg.org/bugrasan/mdformat-sembr) `v0.2.0`, each with tests, open upstream as pull requests:
+Three bug fixes against [mdformat-sembr](https://github.com/bugrasan/mdformat-sembr) `v0.2.0`, each with tests, and two design changes raised as issues.
+All three fixes are released in [`v0.3.0`](https://github.com/bugrasan/mdformat-sembr/blob/main/CHANGELOG.md) (PyPI, 2026-12-15):
 
-| Pull request | Fixes | Notes |
+| Item | What it asks for | Upstream state |
 | --- | --- | --- |
-| [1](https://codeberg.org/bugrasan/mdformat-sembr/pulls/1) | A sentence that opens with a link, image or code span is never broken, because the text is masked before the boundary regex runs; a non-ASCII capital is never a sentence start | Moves the sentence-start decision out of the regex into a function that reads through the placeholder; 12 tests |
-| [2](https://codeberg.org/bugrasan/mdformat-sembr/pulls/2) | `**A bold lead-in.** The rest.` is never broken at the `**`, and an existing break there is joined | Emphasis and strikethrough closers are recognised unconditionally; `closing_punct` now accepts combinations and curly quotes; 8 tests. Depends on 1 |
-| [3](https://codeberg.org/bugrasan/mdformat-sembr/pulls/3) | A paragraph with a hard break is collapsed into a backslash followed by a space, which changes the rendered HTML, so mdformat refuses the whole file | Splits on hard breaks and breaks each run independently; 5 tests. Independent of the other two |
+| [Pull request 1](https://github.com/bugrasan/mdformat-sembr/issues/1) | A sentence that opens with a link, image, code span or non-ASCII capital starts a new line | Merged, with follow-up `0d31698`; released in 0.3.0 |
+| [Pull request 2](https://github.com/bugrasan/mdformat-sembr/issues/2) | `**A bold lead-in.** The rest.` breaks after the `**`, an existing break there is kept, and `closing_punct` accepts curly quotes and combinations | Merged; released in 0.3.0 |
+| [Pull request 3](https://github.com/bugrasan/mdformat-sembr/issues/3) | A hard break, and the whitespace around it, is kept rather than collapsed, so mdformat no longer refuses the file | Merged, with follow-ups `b7104da` and `83827f7`; released in 0.3.0 |
+| [Pull request 6](https://github.com/bugrasan/mdformat-sembr/issues/6) | `__version__` reports the installed version | Declined for its five build-time packages; replaced by `811a13b`, which reads the version back from `pyproject.toml`; released in 0.3.0 |
+| [Issue 4](https://github.com/bugrasan/mdformat-sembr/issues/4) | An insert-only mode that breaks after each sentence and leaves the paragraph's other line breaks alone | Open, in the backlog; no maintainer decision |
+| [Issue 5](https://github.com/bugrasan/mdformat-sembr/issues/5) | A structural initialism guard, and `abbreviations` that extend the default list rather than replace it | Open; [pull request 13](https://github.com/bugrasan/mdformat-sembr/pull/13), from another contributor, adds the guard and the month and weekday abbreviations but keeps the replacing behaviour; no review yet |
 
-With all three applied on top of `v0.2.0` the plugin's own 45 tests and the 25 added ones pass.
+0.3.0 also fixes defects the series did not report: a moved break no longer turns the rest of a paragraph into a list, heading or other block (escaped instead, as mdformat escapes its own lines), formatting twice gives the same result, the plugin no longer changes whitespace inside code spans, link titles or inline HTML, and link masking runs in linear time.
+The maintainer records the design in `docs/arch-decisions.md` and the known open cases in `docs/edge-cases.md`, both in the upstream repository.
 
-Two further changes were identified and raised as issues rather than fixed, because each is a design choice for the maintainer rather than a defect:
+## Where upstream lives
 
-- **An insert-only mode.**
-  The plugin collapses a paragraph's whitespace before re-breaking it, so every existing break that is not a sentence end is undone — including the clause-level breaks that [sembr.org](https://sembr.org/) recommends.
-  An option that inserts a break after each sentence and leaves the rest of the paragraph's line structure alone is what would let the plugin serve as a migration for a repo on semantic line breaks without destroying hand-placed breaks, and is the condition ADR-017 sets for re-evaluating it as the `reflow.py` replacement.
-- **A structural initialism guard, and additive abbreviations.**
-  `9 a.m. Monday` and `J. R. R. Tolkien` are broken after each dot; a dotted token whose every segment is one letter is never a sentence end, and that rule needs no list.
-  Separately, `--sembr-abbreviations` replaces the default list rather than extending it, so adding the months means restating all the defaults.
+GitHub is the plugin's home since 2026-12-14, and the Codeberg repository is archived: Codeberg's terms of use exclude projects that mostly consist of AI-generated code, which the maintainer's ADR-010 gives as the reason.
+GitHub issues and pull requests 1 to 11 recreate the Codeberg ones under the same numbers, so a number in this plan or in ADR-017 names the same item on either forge.
 
-## Submitting
+The series was submitted from the fork `flungo/mdformat-sembr` on Codeberg; the same branches also sit on the GitHub fork of the same name.
+Further contributions go to GitHub, from the GitHub fork.
 
-The plugin's canonical home is [`bugrasan/mdformat-sembr` on Codeberg](https://codeberg.org/bugrasan/mdformat-sembr); issues and contributions are tracked there, and the GitHub repository is a mirror that exists only for PyPI publishing.
-Its README names `adel/mdformat-sembr` as the home instead, but no such repository exists — the `adel` account does, without it — so `bugrasan` is the address that works.
+## Measured against this repository and `claude-plugins`
 
-The series is submitted, from the Codeberg fork [`flungo/mdformat-sembr`](https://codeberg.org/flungo/mdformat-sembr) (the same branches also sit on the GitHub fork of the same name):
+With mdformat 1.0.0, mdformat-gfm and mdformat-frontmatter, `--sembr-min-chars 1`, and the plugin's effect isolated by diffing against plain mdformat's output, over every Markdown file outside `fixtures/` on 2026-12-29:
 
-| Fix | Branch | Upstream |
+| Repository | 0.2.0 | 0.3.0 |
 | --- | --- | --- |
-| 1 | `fix/sentence-start-detection` | [pull request 1](https://codeberg.org/bugrasan/mdformat-sembr/pulls/1) |
-| 2 | `fix/emphasis-closers` (stacked on 1) | [pull request 2](https://codeberg.org/bugrasan/mdformat-sembr/pulls/2) |
-| 3 | `fix/hard-breaks` | [pull request 3](https://codeberg.org/bugrasan/mdformat-sembr/pulls/3) |
-| Insert-only mode | — | [issue 4](https://codeberg.org/bugrasan/mdformat-sembr/issues/4) |
-| Initialism guard, additive abbreviations | — | [issue 5](https://codeberg.org/bugrasan/mdformat-sembr/issues/5) |
+| `github-workflows` | 335 lines removed, 161 added | 19 removed, 14 added |
+| `claude-plugins` | 502 removed, 243 added | 20 removed, 10 added |
 
-The upstream tracker held no issues or pull requests before these, so none duplicates a known report.
+What 0.3.0 still changes falls into two groups:
 
-Pull request 2 targets `main` and carries the commits of both 1 and 2; it cannot be stacked the way a same-repository branch would be.
-A pull request from a fork can only target a branch of the upstream repository, and Forgejo's retargeting on merge applies only when the merged branch lives in that repository too, so the stack is stated in the description instead, and the diff reduces to the second commit once pull request 1 merges.
-Marking one pull request dependent on another is a Forgejo feature the repository has enabled, but it needs write access there, which a contributor does not have.
+- **Joins.**
+  Every remaining removal is an existing break joined back: a sentence that opens with a lowercase name (`lychee`, `globby`, `git`, `v3`), a clause-level break, or a sentence end inside a quote within emphasis (`*"…"*`), which `closing_punct` is off for.
+  An insert-only mode (issue 4) would leave all of them alone.
+- **New breaks.**
+  The rest are breaks after a bold lead-in followed by a link or a code span, such as ``**Advancement is automatic.** [`release.yml`](…) runs …``.
+  These are correct, and `sembr_check.py` does not flag them: it misses a sentence that opens with a link after an emphasis closer.
 
-A cloud session reaches Codeberg through the `codeberg` API credential recorded in the `personal-cloud-environment` skill — the proxy attaches the token, so the session sends `git` and `curl` requests with no credential of its own — and Forgejo's API is documented by the spec the instance itself serves at `https://codeberg.org/swagger.v1.json`.
+## What remains
 
-What remains:
+1. Decide how to move issue 4, the remaining condition in ADR-017: wait for the maintainer, or offer the keep-breaks pull request that the issue's thread already sketched (one mechanism recording each break's indentation, with insert-only as one setting of it).
+2. Decide whether to support pull request 13 on issue 5 and ask for additive abbreviations alongside it.
+3. Close the checker's gap above, and reflow the lines it would then flag in the repositories that adopt the check.
+4. When issue 4 is released or declined, re-evaluate `reflow.py` as ADR-017 says, record the outcome in ADR-017's status line, and retire this plan.
 
-1. Watch the three pull requests and two issues for maintainer response; rebase a branch if asked, and re-push it to the fork.
-2. When a fix is released, note the version here; when all three are released or declined, retire this plan and record the outcome in ADR-017's status line.
+Anything posted upstream waits for Fabrizio's go-ahead.
 
 ## Status
 
-- [x] Sentence-start fix submitted — pull request 1
-- [x] Emphasis-closer fix submitted — pull request 2
-- [x] Hard-break fix submitted — pull request 3
+- [x] Sentence-start fix submitted, merged and released — pull request 1
+- [x] Emphasis-closer fix submitted, merged and released — pull request 2
+- [x] Hard-break fix submitted, merged and released — pull request 3
 - [x] Insert-only mode proposed — issue 4
 - [x] Initialism guard proposed — issue 5
-- [ ] Re-evaluation trigger in ADR-017 either met or closed
+- [ ] Re-evaluation trigger in ADR-017 either met or closed — three fixes released; insert-only mode still open

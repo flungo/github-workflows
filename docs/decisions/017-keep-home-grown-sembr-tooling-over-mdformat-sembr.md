@@ -68,6 +68,11 @@ Pull request 2 also closes the emphasis-closer gap, since it is the same defect 
 With the three applied, the plugin's own 45 tests still pass, agreement with the checker rises to 60 of 69, and the reformat of the two repos shrinks to 41 and 26 changed lines.
 What remains is the design: the clause-level breaks it still joins, sentences that open with a lowercase product name, the initialism guard, closing quotes behind an opt-in, and no suppression comment.
 
+> **Amended 2026-12-29:** all three fixes are released in mdformat-sembr 0.3.0 (2026-12-15), together with fixes for defects this evaluation did not reach.
+> The plugin's home is now [GitHub](https://github.com/bugrasan/mdformat-sembr), and the Codeberg repository is archived; GitHub carries the Codeberg issue and pull request numbers unchanged.
+> Measured against plain mdformat's output for the same tree, the plugin's own changes to the two repos are 33 and 30 lines, against 496 and 745 with 0.2.0.
+> The remaining removals are all existing breaks being joined, which an insert-only mode would leave alone; the additions are correct breaks after a bold lead-in followed by a link, which `sembr_check.py` does not flag.
+
 ## Decision
 
 Do not replace either tool with mdformat-sembr now.
@@ -80,6 +85,8 @@ None of that is a bug to fix; it is what a formatter is.
 **The reflow stays home-grown for now, and mdformat-sembr is the candidate to replace it.**
 Migration is the role a formatter fits, and mdformat's parser handles the structure `reflow.py` hand-rolls.
 Re-evaluate once upstream carries the three fixes ([pull requests 1](https://codeberg.org/bugrasan/mdformat-sembr/pulls/1), [2](https://codeberg.org/bugrasan/mdformat-sembr/pulls/2) and [3](https://codeberg.org/bugrasan/mdformat-sembr/pulls/3)) and an insert-only mode that breaks after sentences without collapsing the breaks already there ([issue 4](https://codeberg.org/bugrasan/mdformat-sembr/issues/4)); at that point the remaining differences — a whole-file render gate rather than a per-block one, and a fixed abbreviation list ([issue 5](https://codeberg.org/bugrasan/mdformat-sembr/issues/5)) — are trade-offs to weigh rather than blockers.
+
+> **Amended 2026-12-29:** the first condition is met by 0.3.0; the insert-only mode ([issue 4](https://github.com/bugrasan/mdformat-sembr/issues/4)) is still open with no maintainer decision, so the re-evaluation has not started.
 
 **Gaps go upstream, not to a fork or a plugin of our own.**
 The plugin is a 260-line module under MIT, six commits old, with a passing test suite and a plugin interface that is the right shape.
